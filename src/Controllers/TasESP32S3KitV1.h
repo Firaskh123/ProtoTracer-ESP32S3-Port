@@ -43,20 +43,23 @@ extern bool gColoredPreview;
 #define OE_PIN  12
 #define CLK_PIN 10
 #else
-#define R1_PIN   4
-#define G1_PIN   5
-#define B1_PIN   6
-#define R2_PIN   7
-#define G2_PIN  15
-#define B2_PIN  16
-#define A_PIN   18
-#define B_PIN    8
-#define C_PIN    3
-#define D_PIN    9
-#define E_PIN   -1 // required for 1/32 scan panels, like 64x64. Any available pin would do, i.e. IO32
-#define LAT_PIN 11
-#define OE_PIN  12
-#define CLK_PIN 10
+#define R1_PIN  4
+#define G1_PIN  5
+#define B1_PIN  10
+#define R2_PIN  6
+#define G2_PIN  7
+#define B2_PIN  11
+
+#define A_PIN   15
+#define B_PIN   12
+#define C_PIN   16
+#define D_PIN   13
+#define E_PIN   -1
+
+#define LAT_PIN 14
+#define OE_PIN  18
+#define CLK_PIN 17
+
 #endif
 
 // Configure for your panel(s) as appropriate!
@@ -69,6 +72,11 @@ extern bool gColoredPreview;
 
 // Change this to your needs, for details on VirtualPanel pls read the PDF!
 #define SERPENT true
+
+// Set to 1 (build flag -D HUB75_BOOT_COLOR_TEST=1) to flash red/green/blue at startup.
+#ifndef HUB75_BOOT_COLOR_TEST
+#define HUB75_BOOT_COLOR_TEST 0
+#endif
 
 #ifndef HUB75_PIXEL_COLOR_DEPTH_BITS
 #define HUB75_PIXEL_COLOR_DEPTH_BITS 8
@@ -87,7 +95,6 @@ ProtoRGBColor* volatile gHudColors = nullptr;
 
 // placeholder for the matrix object
 MatrixPanel_I2S_DMA *dma_display = nullptr;
-
 // placeholder for the virtual display object
 VirtualMatrixPanel  *virtualDisp = nullptr;
 
@@ -219,7 +226,19 @@ public:
         mxconfig.gpio.lat = LAT_PIN;
         mxconfig.gpio.oe = OE_PIN;
         mxconfig.clkphase = false;
+#ifdef SPIRAM_DMA_BUFFER
         mxconfig.double_buff = true;  // DMA-safe: write back buf, flip atomically
+#else
+        mxconfig.double_buff = false; // [EXPERIMENT] internal-RAM buffer: single buffer to save memory
+#endif
+        // Panel timing that worked in earlier standalone testing: latch blanking 1
+        // (library default is 2, which can cause artefacts on some panel chips).
+        mxconfig.latch_blanking = 1;
+        mxconfig.i2sspeed = HUB75_I2S_CFG::HZ_8M;
+#ifdef HUB75_USE_FM6126A
+        // Optional: some panels use FM6126A drivers that need a register init at start.
+        mxconfig.driver = HUB75_I2S_CFG::FM6126A;
+#endif
         mxconfig.setPixelColorDepthBits(HUB75_PIXEL_COLOR_DEPTH_BITS);
 
         // OK, now we can create our matrix object
@@ -310,6 +329,8 @@ public:
         if (display) display->progressBar(14,50,100,8,65);
         #endif
 
+#if HUB75_BOOT_COLOR_TEST
+        // Red/green/blue panel test at startup: handy to check colour order after changing panels.
         dma_display->fillScreenRGB888(100,0,0);
         dma_display->flipDMABuffer();  // push to both buffers
         if (display) {
@@ -340,6 +361,7 @@ public:
         #endif
         }
         delay(1000);
+#endif
 
         dma_display->clearScreen();
         dma_display->flipDMABuffer();  // clear both buffers
@@ -394,12 +416,11 @@ public:
         
         ProtoRGBColor* colors = camPixels1->GetColors();
         if (!colors) return;
-        
         // ── HUB75 rendering: write to back buffer, flip atomically ──
         // With double_buff=true the DMA scans the front buffer while we
         // fill the back buffer — no partial-frame scan, no color-depth loss.
 #if PANEL_CHAIN > 1
-        dma_display->fillBufferRgb888Chained((const uint8_t*)colors);
+        dma_display->fillBufferRgb888Chained((const uint8_t*)colors);  // original fast path: both panels, mirrored
 #else
         dma_display->fillBufferRgb888((const uint8_t*)colors, 64, 32);
 #endif

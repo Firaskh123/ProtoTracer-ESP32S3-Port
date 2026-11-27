@@ -1199,8 +1199,8 @@ private:
                 confirm = 0;
                 if (!OledCare::enabled) {
                     const int16_t s = gColoredPreview ? 2 : 1;
-                    display->fillRect(65 * s, 37 * s, 14 * s, 12 * s, TFT_BLACK);
-                    display->display();
+                    if (display) display->fillRect(65 * s, 37 * s, 14 * s, 12 * s, TFT_BLACK);
+                    if (display) display->display();
                 }
             }
         }
@@ -1214,8 +1214,8 @@ private:
                 confirm = 0;
                 if (!OledCare::enabled) {
                     const int16_t s = gColoredPreview ? 2 : 1;
-                    display->fillRect(40 * s, 50 * s, 20 * s, 12 * s, TFT_BLACK);
-                    display->display();
+                    if (display) display->fillRect(40 * s, 50 * s, 20 * s, 12 * s, TFT_BLACK);
+                    if (display) display->display();
                 }
             }
         }
@@ -1228,8 +1228,8 @@ private:
                 voiceenable = tempvalue;
                 if (!OledCare::enabled) {
                     const int16_t s = gColoredPreview ? 2 : 1;
-                    display->fillRect(65 * s, 50 * s, 60 * s, 12 * s, TFT_BLACK);
-                    display->display();
+                    if (display) display->fillRect(65 * s, 50 * s, 60 * s, 12 * s, TFT_BLACK);
+                    if (display) display->display();
                 }
                 confirm = 0;
             }
@@ -1345,11 +1345,11 @@ public:
     void Initialize(uint8_t faceCount, uint8_t threshold)
     {
         #ifdef VERBOSE_STARTUP
-        display->println(TXT("Initialize Bluetooth...", "初始化蓝牙驱动..."));
+        if (display) display->println(TXT("Initialize Bluetooth...", "初始化蓝牙驱动..."));
         #else
-        display->progressBar(14,50,100,8,18);
+        if (display) display->progressBar(14,50,100,8,18);
         #endif
-        display->display();
+        if (display) display->display();
         delay(200);
         Menu::faceCount = faceCount;
         Menu::threshold = threshold;
@@ -1363,7 +1363,7 @@ public:
         //Wire1.setPins(38, 39);
         //Wire.begin();
         #ifndef VERBOSE_STARTUP 
-        display->progressBar(14,50,100,8,20);
+        if (display) display->progressBar(14,50,100,8,20);
         #endif
         //Wire.setPins(38, 39);
         //Wire.begin(38, 39);
@@ -1377,7 +1377,7 @@ public:
         //Serial.printf("Fan PWM ready on GPIO %d\n", FAN_PIN);
 
         #ifndef VERBOSE_STARTUP 
-        display->progressBar(14,50,100,8,22);
+        if (display) display->progressBar(14,50,100,8,22);
         #endif
 
         // InitESPNow();
@@ -1386,22 +1386,22 @@ public:
         nowpixels.clear();
         nowpixels.setPixelColor(0, nowpixels.Color(50, 50, 50));
         #ifndef VERBOSE_STARTUP 
-        display->progressBar(14,50,100,8,25);
+        if (display) display->progressBar(14,50,100,8,25);
         #endif
 
         startBluetooth();
         #ifndef VERBOSE_STARTUP 
-        display->progressBar(14,50,100,8,30);
+        if (display) display->progressBar(14,50,100,8,30);
         #endif
 
         #ifdef VERBOSE_STARTUP
-        display->println(TXT("Initialize gesture sensor...", "初始化手势传感器驱动..."));
+        if (display) display->println(TXT("Initialize gesture sensor...", "初始化手势传感器驱动..."));
         #else
-        display->progressBar(14,50,100,8,35);
+        if (display) display->progressBar(14,50,100,8,35);
         #endif
 
         delay(500);  // let display I2C bus settle before probing PAJ7620
-        display->display();
+        if (display) display->display();
         // ── Gesture sensor init ──
         // The gesture bus (Wire shared with GLASS2, or Wire1) is initialised
         // explicitly by main.cpp before this runs — current M5GFX does NOT
@@ -1434,9 +1434,9 @@ public:
             if (!sensorOk)
         {
             #ifdef VERBOSE_STARTUP
-            display->println(TXT("Failed to initialize gesture sensor", "手势传感器驱动初始化失败"));
-            display->println(TXT("Please check connection", "请检查连接"));
-            display->display();
+            if (display) display->println(TXT("Failed to initialize gesture sensor", "手势传感器驱动初始化失败"));
+            if (display) display->println(TXT("Please check connection", "请检查连接"));
+            if (display) display->display();
             #endif
             Serial.println("failed to initialize device! Please check your wiring.");
             didBegin = false;
@@ -1445,9 +1445,9 @@ public:
         else
         {
             #ifdef VERBOSE_STARTUP
-            display->println(TXT("Gesture sensor initialized", "手势传感器驱动初始化成功"));
+            if (display) display->println(TXT("Gesture sensor initialized", "手势传感器驱动初始化成功"));
             #else
-            display->progressBar(14,50,100,8,40);
+            if (display) display->progressBar(14,50,100,8,40);
             #endif
             Serial.println("Device initialized!");
             didBegin = true;
@@ -1457,9 +1457,9 @@ public:
         #ifndef NEW_GESTURE
         if(apds.setProximityGain(PGAIN_2X)){
             #ifdef VERBOSE_STARTUP
-            display->println(TXT("Gesture sensor gain set", "手势传感器驱动增益设置成功"));
+            if (display) display->println(TXT("Gesture sensor gain set", "手势传感器驱动增益设置成功"));
             #else
-            display->progressBar(14,50,100,8,42);
+            if (display) display->progressBar(14,50,100,8,42);
             #endif
         }
         #endif
@@ -1478,7 +1478,7 @@ public:
         }
 
         #ifndef VERBOSE_STARTUP 
-        display->progressBar(14,50,100,8,45);
+        if (display) display->progressBar(14,50,100,8,45);
         #endif
 
         if (DEMO_MODE && demoTimer == nullptr)
@@ -1496,9 +1496,9 @@ public:
             }
         }
         #ifdef VERBOSE_STARTUP
-        display->println(TXT("Peripherals initialized", "外设初始化完成"));
+        if (display) display->println(TXT("Peripherals initialized", "外设初始化完成"));
         #else
-        display->progressBar(14,50,100,8,47);
+        if (display) display->progressBar(14,50,100,8,47);
         #endif
 
         // Pre-build the remote controller manifest once during init so that
@@ -1507,7 +1507,7 @@ public:
         bleCachedManifestJson = BuildRemoteControllerManifestJson();
         Serial.printf("BLE manifest cached: %u bytes\n", static_cast<unsigned>(bleCachedManifestJson.length()));
 
-        display->display();
+        if (display) display->display();
         delay(500);
     }
 
@@ -1760,55 +1760,55 @@ public:
         // On M5UnitGLASS / UnitLCD the I2C relay MCU adds 5-16ms per
         // display() call; skipping most frames recovers HUB75 frame rate.
         if (kDoDisplayUpdate) {
-            display->startWrite();
+            if (display) display->startWrite();
             sLastDisplayUpdateMs = nowMs;
             const int dx = OledCare::OffsetX();
             const int dy = OledCare::OffsetY();
             if (OledCare::enabled && (OledCare::TakeRedraw() || consumedQueuedCommand))
-                display->fillScreen(TFT_BLACK);
+                if (display) display->fillScreen(TFT_BLACK);
             if (OledCare::enabled) display->setTextColor(TFT_WHITE, TFT_BLACK);
 
             // display->endWrite();
             //display->qrcode(BLE_RX2_UUID, 70, 2, 29, 3);
             // Scale text for UnitLCD: 2× larger with doubled coordinates
             const int16_t tsize = gColoredPreview ? 2 : 1;
-            display->drawString(TXT("Exp Number:", "表情编号："), 5 * tsize + dx, 37 * tsize + dy);
+            if (display) display->drawString(TXT("Exp Number:", "表情编号："), 5 * tsize + dx, 37 * tsize + dy);
             if (OledCare::enabled) display->fillRect(70 + dx, 37 + dy, 24, 12, TFT_BLACK);
-            display->drawNumber(facialexpression, 70 * tsize + dx, 37 * tsize + dy);
+            if (display) display->drawNumber(facialexpression, 70 * tsize + dx, 37 * tsize + dy);
 
-            display->drawString(TXT("Bright:", "亮度："), 5 * tsize + dx, 50 * tsize + dy);
+            if (display) display->drawString(TXT("Bright:", "亮度："), 5 * tsize + dx, 50 * tsize + dy);
             if (OledCare::enabled) display->fillRect(TXT(55, 40) + dx, 50 + dy, 24, 12, TFT_BLACK);
-            display->drawNumber(bright, TXT(55, 40) * tsize + dx, 50 * tsize + dy);
+            if (display) display->drawNumber(bright, TXT(55, 40) * tsize + dx, 50 * tsize + dy);
 
             if(WiFi.isConnected()){
-                display->pushImageDMA(100 * tsize + dx, 38 * tsize + dy, 24, 24, epd_bitmap_cloud);
+                if (display) display->pushImageDMA(100 * tsize + dx, 38 * tsize + dy, 24, 24, epd_bitmap_cloud);
             }else{
-                display->fillRect(100 * tsize + dx, 38 * tsize + dy, 24, 24, TFT_BLACK);
+                if (display) display->fillRect(100 * tsize + dx, 38 * tsize + dy, 24, 24, TFT_BLACK);
             }
 
             //display->drawNumber(free_mem, 80, 37);
 
             if(voiceenable == 1){
-                display->pushImageDMA(66 * tsize + dx, dy, 24, 24, epd_bitmap_microphone);
+                if (display) display->pushImageDMA(66 * tsize + dx, dy, 24, 24, epd_bitmap_microphone);
             }else{
-                display->pushImageDMA(66 * tsize + dx, dy, 24, 24, epd_bitmap_microphone_off);
+                if (display) display->pushImageDMA(66 * tsize + dx, dy, 24, 24, epd_bitmap_microphone_off);
             }
             if(bleDeviceConnected){
-                display->pushImageDMA(90 * tsize + dx, dy, 24, 24, epd_bitmap_bluetooth);
+                if (display) display->pushImageDMA(90 * tsize + dx, dy, 24, 24, epd_bitmap_bluetooth);
             }else{
-                display->fillRect(90 * tsize + dx, dy, 24, 24, TFT_BLACK);
+                if (display) display->fillRect(90 * tsize + dx, dy, 24, 24, TFT_BLACK);
             }
 
             // ── HUD preview: push pre-built buffer (conversion done above) ──
             // The RGB565 buffer was already built before startWrite(), so the
             // I2C transaction is short — just drawRect + pushImage.
             if (gHudColors && gHudBuffer) {
-                display->drawRect(dx, dy, 66, 34, TFT_WHITE);
-                display->pushImage(1 + dx, 1 + dy, 64, 32, gHudBuffer);
+                if (display) display->drawRect(dx, dy, 66, 34, TFT_WHITE);
+                if (display) display->pushImage(1 + dx, 1 + dy, 64, 32, gHudBuffer);
             }
 
-            display->display();
-            display->endWrite();
+            if (display) display->display();
+            if (display) display->endWrite();
         }
         nowpixels.show();
     }
@@ -1919,7 +1919,12 @@ uint8_t Menu::faceSize = 0;
 uint8_t Menu::confirm = 0;
 uint8_t Menu::color = 0;
 uint8_t Menu::facialexpression = 0;
-uint8_t Menu::voiceenable = 1;
+// No mic wired -> GPIO1 floats and supply noise drives the mouth. Default OFF;
+// set -D MIC_DEFAULT_ENABLED=1 (or use the web app toggle) once a mic is connected.
+#ifndef MIC_DEFAULT_ENABLED
+#define MIC_DEFAULT_ENABLED 0
+#endif
+uint8_t Menu::voiceenable = MIC_DEFAULT_ENABLED;
 uint8_t Menu::tempvalue = 0;
 uint8_t Menu::data_type = 0;
 uint8_t Menu::onetime = 0;

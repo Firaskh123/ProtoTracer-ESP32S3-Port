@@ -609,10 +609,17 @@ static void DoWifiTeardownAndBleInit()
   animation.InitializeMenuPeripherals(17, animation.GetBoopSensorThreshold());
   protogc::ProtoGC::collectLight("post-ble-init");
   Serial.println("[INFO] BLE initialised");
+  // Restart the HUB75 panel driver now that BLE is up (kept from debugging; see notes).
+  Serial.println("[HUB75] Restarting panel driver after BLE init");
+  controller.ResetDisplayDriver();
 }
 
 void setup()
 {
+  // Start the HUB75 panel driver first, before the memory manager and other peripherals,
+  // to test whether an earlier startup step is what blanks the panels.
+  EnsureControllerInitialized();
+
   // ProtoGC: cooperative dual-heap strategy.
   // - Internal DRAM stays explicit for DMA/ESP-DSP, with ProtoGC managing non-DMA app SRAM.
   // - PSRAM handles cold app allocations via managed segments, pools, and arenas.
@@ -625,7 +632,10 @@ void setup()
   Serial.begin(115200);
 #if ARDUINO_USB_CDC_ON_BOOT
   // USB attachment does not imply that a host is consuming the console.
-  Serial.setTxTimeoutMs(0);
+  // FIX: a timeout of 0 makes HWCDC::write() spin forever when the USB host looks
+  // connected but nobody reads (full TX buffer, timer underflows). A small non-zero
+  // timeout lets it give up after ~10 ms and then drop output without blocking.
+  Serial.setTxTimeoutMs(10);
 #endif
   protogc::HeapGuard::onWarning(ProtoGcWarnHandler);
   protogc::HeapGuard::onCritical(ProtoGcCriticalHandler);
@@ -881,7 +891,11 @@ void setup()
   WiFi.mode(WIFI_AP_STA);
   delay(200); // Let RF calibration settle before NetWizard AP start
 
-  bool wifiConnected = ConnectWifiWithNetWizard(userConfig, server, 15000, display, gRegistrationDisplayHeld);
+  // Offline boot: skip WiFi connect / internet probe / downloads. The face and animation
+  // are already on the board and the device is controlled over Bluetooth.
+  // Set kForceOfflineBoot to false to restore the original WiFi / NetWizard / update flow.
+  static constexpr bool kForceOfflineBoot = true;
+  bool wifiConnected = kForceOfflineBoot ? false : ConnectWifiWithNetWizard(userConfig, server, 15000, display, gRegistrationDisplayHeld);
   RefreshRegistrationDisplay(true);
 
   // ── Network update block ──
@@ -1395,7 +1409,9 @@ void loop()
         // Pick up any color order change from the freshly downloaded config.
         gHub75ColorOrder = userConfig.hub75_color_order;
 #endif
-        controller.ResetDisplayDriver();
+        // EXPERIMENT (temporary): skip the second panel-driver restart. The driver
+        // started at the top of setup() is kept, to test whether the restart blanks the panels.
+        // controller.ResetDisplayDriver();
         gBgDisplayResetDone = true;
       }
       Serial.println("[INFO] Background downloads complete — proceeding to WiFi teardown");
@@ -1573,7 +1589,32 @@ void loop()
   if (profileFace && gProfileMaterial) profileFace->SetMaterial(gProfileMaterial);
 #endif
   if (MediaService::Active()) {
-    MediaService::CopyTo(controller.GetCameras()[0]->GetPixelGroup()->GetColors());
+    ProtoRGBColor* mediaColors = controller.GetCameras()[0]->GetPixelGroup()->GetColors();
+    MediaService::CopyTo(mediaColors);
+    // The face render buffer is stored vertically flipped (Y-up camera) and the panel fill
+    // un-flips it. Media frames are top-down, so flip them to match.
+    // kMediaFlipX mirrors left/right too, if pictures/text come out mirrored.
+    static constexpr bool kMediaFlipY = true;
+    static constexpr bool kMediaFlipX = false;
+    if (mediaColors) {
+      constexpr int W = 64, H = 32;
+      if (kMediaFlipY) {
+        for (int y = 0; y < H / 2; ++y)
+          for (int x = 0; x < W; ++x) {
+            ProtoRGBColor tmp = mediaColors[y * W + x];
+            mediaColors[y * W + x] = mediaColors[(H - 1 - y) * W + x];
+            mediaColors[(H - 1 - y) * W + x] = tmp;
+          }
+      }
+      if (kMediaFlipX) {
+        for (int y = 0; y < H; ++y)
+          for (int x = 0; x < W / 2; ++x) {
+            ProtoRGBColor tmp = mediaColors[y * W + x];
+            mediaColors[y * W + x] = mediaColors[y * W + (W - 1 - x)];
+            mediaColors[y * W + (W - 1 - x)] = tmp;
+          }
+      }
+    }
   } else controller.Render(animation.GetScene());
 #ifdef PRINTINFO
   if (profileFace && gProfileMaterial) profileFace->SetMaterial(originalMaterial);

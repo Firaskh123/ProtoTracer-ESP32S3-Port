@@ -45,6 +45,7 @@
 #define BOOP_DEBUG_LOG 0
 #endif
 
+
 #if BOOP_DEBUG_LOG
 #define BOOP_LOG_PRINTF(...) Serial.printf(__VA_ARGS__)
 #define BOOP_LOG_PRINTLN(msg) Serial.println(msg)
@@ -1303,6 +1304,13 @@ private:
         voiceEnable = target->voice_enable;
         ShowMouth = target->show_mouth;
         EyeShapeB = target->eye_shape;
+
+        // Apply the expression's own show_mouth (previously only reset_state's value was
+        // applied, so "show_mouth": false on an expression had no effect).
+        if (mHideMouthId != 0xFFFF)
+        {
+            eEA.AddParameterFrame(mHideMouthId, target->show_mouth ? 0.0f : 1.0f);
+        }
 
         if (target->hasFaceMat)
         {

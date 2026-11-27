@@ -96,7 +96,6 @@
         },
         "Default":{
             "reset": true,
-            "brightness": 105,
             "anim_parameter":{
                 "EyeNY": 0.3
             }
@@ -113,7 +112,7 @@
             "blink": false,
             "eye_shape": false,
             "anim_parameter":{
-                "Heart": 0.3
+                "Heart": 1.0
             }
         },
         "NonWord":{
