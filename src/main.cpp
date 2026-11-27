@@ -1,3 +1,4 @@
+// [CUSTOM - Firaskh123 fork] Modified for ESP32-S3 N16R8 + 2x 64x32 HUB75. See CUSTOM_CHANGES.md. Not part of upstream.
 // Select target controller via build flag: -DTASESP32S3 or -DTASESP32P4.
 // Default to ESP32-S3 when none specified.
 #if !defined(TASESP32S3) && !defined(TASESP32P4)

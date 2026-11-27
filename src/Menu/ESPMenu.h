@@ -1,3 +1,4 @@
+// [CUSTOM - Firaskh123 fork] Null-display guards and lip sync (mic) default OFF added. See CUSTOM_CHANGES.md.
 #pragma once
 
 // #include <esp_now.h>

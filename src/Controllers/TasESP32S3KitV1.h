@@ -1,3 +1,4 @@
+// [CUSTOM - Firaskh123 fork] Pin layout, panel settings and chained drawing are specific to this build. See CUSTOM_CHANGES.md.
 #include <Arduino.h>
 
 #include "Controller.h"

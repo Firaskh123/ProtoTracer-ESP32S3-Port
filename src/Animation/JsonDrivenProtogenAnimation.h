@@ -1,3 +1,4 @@
+// [CUSTOM - Firaskh123 fork] Per-expression show_mouth is applied here. See CUSTOM_CHANGES.md.
 #pragma once
 
 #include <Arduino.h>

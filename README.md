@@ -1,3 +1,5 @@
+> **Custom fork:** this is a personal fork of [BaiTian6641/ProtoTracer-ESP32S3-Port](https://github.com/BaiTian6641/ProtoTracer-ESP32S3-Port) set up for an ESP32-S3 N16R8 with two 64x32 HUB75 panels. Changes that are not upstream are listed in [CUSTOM_CHANGES.md](CUSTOM_CHANGES.md).
+
 # **ProtoTracer-ESP32: The ESP32S3 port of 3D Rendering and Animation Engine**
 This project is a live 3D rendering and animation engine designed for use on microcontrollers.
 
