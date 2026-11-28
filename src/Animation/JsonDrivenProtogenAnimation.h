@@ -147,6 +147,7 @@ private:
     static constexpr uint16_t kOffsetFaceInd = 50000;
     static constexpr uint16_t kOffsetFaceIndSA = 50001;
     float baseXOffset = 95.0f;
+    float baseFaceScale = 1.0f; // [CUSTOM] JSON "face_scale": 1.0 = original size, >1 bigger
     float baseYOffset = -20.5f;
 
     bool enableBlink = true;
@@ -1053,6 +1054,37 @@ private:
             return;
         }
 
+        // [CUSTOM - Firaskh123 fork] The web app sends (target hue - hue of the reported base colour).
+        // For the main face gradient, rebuild the target hue and show the pure colour of that hue,
+        // instead of rotating the base colour (which never reaches full saturation).
+        // With "gradient mix" on, the three gradient slots take hue 1 (this slider), hue 2 and hue 3.
+        if (current == &gradientMat && (Menu::GetColorMix() || fabsf(hueDeg) > 0.01f))
+        {
+            const float r = static_cast<float>(User_R), g = static_cast<float>(User_G), b = static_cast<float>(User_B);
+            const float mx = fmaxf(r, fmaxf(g, b)), mn = fminf(r, fminf(g, b));
+            float baseHue = 0.0f;
+            if (mx > mn)
+            {
+                const float d = mx - mn;
+                if (mx == r)      baseHue = 60.0f * fmodf((g - b) / d, 6.0f);
+                else if (mx == g) baseHue = 60.0f * ((b - r) / d + 2.0f);
+                else              baseHue = 60.0f * ((r - g) / d + 4.0f);
+                if (baseHue < 0.0f) baseHue += 360.0f;
+            }
+            const float hue1 = baseHue + hueDeg;
+            if (Menu::GetColorMix())
+            {
+                gradientMat.SetSlotHue(0, hue1);
+                gradientMat.SetSlotHue(1, Menu::GetHue2());
+                gradientMat.SetSlotHue(2, Menu::GetHue3());
+            }
+            else
+            {
+                gradientMat.SetUniformHue(hue1);
+            }
+            return;
+        }
+
         for (auto &entry : hueShiftRegistry)
         {
             if (entry.material == current && entry.apply)
@@ -1551,6 +1583,7 @@ private:
 
         baseXOffset = doc["x_offset"] | baseXOffset;
         baseYOffset = doc["y_offset"] | baseYOffset;
+        baseFaceScale = doc["face_scale"] | baseFaceScale;
 
         expressions.clear();
         expressionOrder.clear();
@@ -1724,6 +1757,13 @@ private:
     }
 
 public:
+    // [CUSTOM] used by the status TFT
+    const char *ExpressionNameForDisplay(uint8_t idx) const
+    {
+        const String *s = GetExpressionByIndexPtr(idx);
+        return s ? s->c_str() : nullptr;
+    }
+
     JsonDrivenProtogenAnimation() {}
 
     void InitializeMenuPeripherals(uint8_t faceCount, uint8_t threshold)
@@ -1920,7 +1960,7 @@ public:
 
         faceTransform->SetRotation(Vector3D(0.0f, 0.0f, 7.5f));
 
-        const float scale = 17.5f * 0.5f + 0.45f;
+        const float scale = (17.5f * 0.5f + 0.45f) * baseFaceScale;
         faceTransform->SetPosition(Vector3D(baseXOffset - 25.0f - xOffset, baseYOffset + yOffset, 550.0f));
         faceTransform->SetScale(Vector3D(0.975f, 0.59f, -0.65f).Multiply(scale));
 

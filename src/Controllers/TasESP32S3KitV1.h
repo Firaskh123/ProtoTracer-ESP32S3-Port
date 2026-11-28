@@ -75,6 +75,9 @@ extern bool gColoredPreview;
 #define SERPENT true
 
 // Set to 1 (build flag -D HUB75_BOOT_COLOR_TEST=1) to flash red/green/blue at startup.
+#ifndef HUB75_ROW_DUMP
+#define HUB75_ROW_DUMP 0
+#endif
 #ifndef HUB75_BOOT_COLOR_TEST
 #define HUB75_BOOT_COLOR_TEST 0
 #endif
@@ -417,6 +420,27 @@ public:
         
         ProtoRGBColor* colors = camPixels1->GetColors();
         if (!colors) return;
+#if HUB75_ROW_DUMP
+        // [CUSTOM] TEMPORARY: every 5 s list the most common non-black colours in the whole 64x32 buffer.
+        {
+            static uint32_t lastDumpMs = 0;
+            if (millis() - lastDumpMs >= 5000) {
+                lastDumpMs = millis();
+                uint32_t key[8] = {0}; uint16_t cnt[8] = {0}; uint8_t n = 0; uint16_t lit = 0;
+                for (int i = 0; i < 64 * 32; i++) {
+                    const ProtoRGBColor& c = colors[i];
+                    if (!(c.R || c.G || c.B)) continue;
+                    lit++;
+                    uint32_t k = ((uint32_t)c.R << 16) | ((uint32_t)c.G << 8) | c.B;
+                    uint8_t j = 0; while (j < n && key[j] != k) j++;
+                    if (j < n) cnt[j]++; else if (n < 8) { key[n] = k; cnt[n] = 1; n++; }
+                }
+                Serial.printf("[COLORS] lit=%u distinct(first8):", (unsigned)lit);
+                for (uint8_t j = 0; j < n; j++) Serial.printf(" %06X x%u", (unsigned)key[j], (unsigned)cnt[j]);
+                Serial.println();
+            }
+        }
+#endif
         // ── HUB75 rendering: write to back buffer, flip atomically ──
         // With double_buff=true the DMA scans the front buffer while we
         // fill the back buffer — no partial-frame scan, no color-depth loss.

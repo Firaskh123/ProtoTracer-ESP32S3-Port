@@ -32,6 +32,12 @@
     brightnessValue:  $('#brightnessValue'),
     hueSlider:        $('#hueSlider'),
     hueValue:         $('#hueValue'),
+    mixToggle:        $('#mixToggle'),
+    mixControls:      $('#mixControls'),
+    hue2Slider:       $('#hue2Slider'),
+    hue2Value:        $('#hue2Value'),
+    hue3Slider:       $('#hue3Slider'),
+    hue3Value:        $('#hue3Value'),
     voiceToggle:      $('#voiceToggle'),
     displayModeToggle:$('#displayModeToggle'),
     btnPing:          $('#btnPing'),
@@ -80,6 +86,11 @@
     dom.hueSlider.addEventListener('input', onHueInput);
     dom.hueSlider.addEventListener('change', onHueChange);
     dom.voiceToggle.addEventListener('change', onVoiceToggle);
+    dom.mixToggle.addEventListener('change', onMixToggle);
+    dom.hue2Slider.addEventListener('input', () => { dom.hue2Value.textContent = dom.hue2Slider.value + '\u00B0'; });
+    dom.hue2Slider.addEventListener('change', onMixHueChange);
+    dom.hue3Slider.addEventListener('input', () => { dom.hue3Value.textContent = dom.hue3Slider.value + '\u00B0'; });
+    dom.hue3Slider.addEventListener('change', onMixHueChange);
     dom.displayModeToggle.addEventListener('change', onDisplayModeToggle);
     dom.btnPing.addEventListener('click', onPingClick);
     dom.btnRefreshManifest.addEventListener('click', onRefreshManifestClick);
@@ -391,6 +402,37 @@
       } catch (e) {
         addLog('error', I18N.t('err.hue', { msg: e.message }));
       }
+    }
+  }
+
+  // Gradient mix (custom). Colour 1 is the main hue slider; colours 2 and 3 are absolute hues.
+  async function onMixToggle() {
+    const on = dom.mixToggle.checked;
+    dom.mixControls.hidden = !on;
+    if (!state.connected) return;
+    try {
+      const fields = { color_mix: on };
+      if (on) {
+        fields.hue2 = parseInt(dom.hue2Slider.value, 10);
+        fields.hue3 = parseInt(dom.hue3Slider.value, 10);
+      }
+      await ProtoTracerBLE.controlSet(fields);
+    } catch (e) {
+      addLog('error', I18N.t('err.hue', { msg: e.message }));
+    }
+  }
+
+  async function onMixHueChange() {
+    dom.hue2Value.textContent = dom.hue2Slider.value + '\u00B0';
+    dom.hue3Value.textContent = dom.hue3Slider.value + '\u00B0';
+    if (!state.connected || !dom.mixToggle.checked) return;
+    try {
+      await ProtoTracerBLE.controlSet({
+        hue2: parseInt(dom.hue2Slider.value, 10),
+        hue3: parseInt(dom.hue3Slider.value, 10),
+      });
+    } catch (e) {
+      addLog('error', I18N.t('err.hue', { msg: e.message }));
     }
   }
 

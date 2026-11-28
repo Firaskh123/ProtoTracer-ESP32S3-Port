@@ -31,6 +31,7 @@ uint8_t maxAccentBrightness = 100;
 #include "Controllers/TasESP32P4KitV0.h"
 #endif
 #include "Animation/JsonDrivenProtogenAnimation.h"
+#include "Display/StatusTft.h" // [CUSTOM] status TFT
 #include <Adafruit_NeoPixel.h>
 #if defined(__has_include)
   #if __has_include(<ElegantOTAPro.h>)
@@ -568,6 +569,11 @@ static void DumpInternalSram()
 #endif
 
 static void ProtoGcWarnHandler(protogc::HeapGuard::Level, size_t freeBytes, size_t largestBlock) {
+  // [CUSTOM] rate-limit: with ~22 KB free this fired constantly and reclaimed nothing
+  static uint32_t lastWarnMs = 0;
+  const uint32_t nowMs = millis();
+  if (lastWarnMs != 0 && nowMs - lastWarnMs < 10000) return;
+  lastWarnMs = nowMs;
   Serial.printf("[ProtoGC] WARN intFree=%u largestBlk=%u; running light collection\n",
                 static_cast<unsigned>(freeBytes),
                 static_cast<unsigned>(largestBlock));
@@ -617,9 +623,20 @@ static void DoWifiTeardownAndBleInit()
 
 void setup()
 {
+  // [CUSTOM - Firaskh123 fork] Wait for the panels to power up before touching them.
+  // On a shared 5 V rail the ESP32 boots faster than the panels, which can leave the system dead until power-cycled.
+  // Change with -D STARTUP_DELAY_MS=<ms>; 0 disables it.
+#ifndef STARTUP_DELAY_MS
+#define STARTUP_DELAY_MS 2000
+#endif
+#if STARTUP_DELAY_MS > 0
+  delay(STARTUP_DELAY_MS);
+#endif
+
   // Start the HUB75 panel driver first, before the memory manager and other peripherals,
   // to test whether an earlier startup step is what blanks the panels.
   EnsureControllerInitialized();
+  StatusTft::Begin(); // [CUSTOM] status TFT (no-op if library missing)
 
   // ProtoGC: cooperative dual-heap strategy.
   // - Internal DRAM stays explicit for DMA/ESP-DSP, with ProtoGC managing non-DMA app SRAM.
@@ -1389,6 +1406,36 @@ void loop()
   static uint32_t frameMaxUs = 0;
 #endif
   const uint32_t now = millis();
+
+#ifndef RAM_LOG
+#define RAM_LOG 1 // [CUSTOM] periodic free-RAM line on serial; set 0 to remove
+#endif
+  {
+    // [CUSTOM] status TFT refresh (throttled inside Update)
+    StatusTftInfo tftInfo;
+    const uint8_t tftFace = Menu::GetFaceState();
+    tftInfo.faceName = animation.ExpressionNameForDisplay(tftFace);
+    tftInfo.faceIndex = tftFace;
+    tftInfo.brightness = Menu::GetBrightness();
+    tftInfo.colorMix = Menu::GetColorMix();
+    tftInfo.bleConnected = bleDeviceConnected;
+    tftInfo.voiceOn = Menu::GetvoiceDetectionEnable();
+    StatusTft::Update(tftInfo);
+  }
+
+#if RAM_LOG
+  {
+    static uint32_t lastRamLogMs = 0;
+    if (now - lastRamLogMs >= 10000)
+    {
+      lastRamLogMs = now;
+      Serial.printf("[RAM] internalFree=%u largestBlock=%u minEver=%u psramFree=%u animStackFree=%u\n",
+          unsigned(GetFreeInternalDRAM()), unsigned(GetLargestFreeInternalBlock()),
+          unsigned(heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL)), unsigned(GetFreePSRAM()),
+          unsigned(gAnimTaskHandle ? uxTaskGetStackHighWaterMark(gAnimTaskHandle) : 0));
+    }
+  }
+#endif
 
   // ── Startup phase machine: wait for background downloads to fully
   //     complete before tearing down WiFi.  Once BLE is initialised we

@@ -492,6 +492,18 @@ namespace
         {
             response["hue_shift"] = doc["hue_shift"].as<float>();
         }
+        if (!doc["color_mix"].isNull())
+        {
+            response["color_mix"] = doc["color_mix"].as<bool>();
+        }
+        if (!doc["hue2"].isNull())
+        {
+            response["hue2"] = doc["hue2"].as<float>();
+        }
+        if (!doc["hue3"].isNull())
+        {
+            response["hue3"] = doc["hue3"].as<float>();
+        }
         if (!doc["fan_speed"].isNull())
         {
             response["fan_speed"] = doc["fan_speed"].as<int>();
@@ -510,6 +522,9 @@ namespace
         case 1:
             return (static_cast<uint32_t>(type) << 24) | (0xFFUL << 16) | ((static_cast<uint32_t>(value) & 0xFFUL) << 8);
         case 4:
+        case 5: // [CUSTOM] colour mix on/off
+        case 6: // [CUSTOM] colour 2 hue x8
+        case 7: // [CUSTOM] colour 3 hue x8
             return (static_cast<uint32_t>(type) << 24) | (0xFFUL << 16) | (static_cast<uint32_t>(value) & 0xFFFFUL);
         case 0:
         case 2:
@@ -732,6 +747,24 @@ namespace
                 const int encoded = constrain(static_cast<int>(hue * 8.0f), 0, 65535);
                 const bool queued = EnqueueLegacyCommand(4, static_cast<uint16_t>(encoded), &lastCommand);
                 Serial.printf("BLE JSON control field hue_shift=%.2f encoded=%d %s raw=0x%08lx\n", hue, encoded, queued ? "queued" : "failed", static_cast<unsigned long>(lastCommand));
+                handledControl = queued || handledControl;
+            }
+            // [CUSTOM - Firaskh123 fork] gradient mix fields
+            if (!doc["color_mix"].isNull())
+            {
+                const bool queued = EnqueueLegacyCommand(5, doc["color_mix"].as<bool>() ? 1 : 0, &lastCommand);
+                handledControl = queued || handledControl;
+            }
+            if (!doc["hue2"].isNull())
+            {
+                const int encoded = constrain(static_cast<int>(doc["hue2"].as<float>() * 8.0f), 0, 2879);
+                const bool queued = EnqueueLegacyCommand(6, static_cast<uint16_t>(encoded), &lastCommand);
+                handledControl = queued || handledControl;
+            }
+            if (!doc["hue3"].isNull())
+            {
+                const int encoded = constrain(static_cast<int>(doc["hue3"].as<float>() * 8.0f), 0, 2879);
+                const bool queued = EnqueueLegacyCommand(7, static_cast<uint16_t>(encoded), &lastCommand);
                 handledControl = queued || handledControl;
             }
             if (!doc["fan_speed"].isNull())
@@ -972,6 +1005,9 @@ private:
     static uint8_t proximity;
     static uint8_t threshold;
     static float tempHue;
+    static uint8_t colorMix; // [CUSTOM] gradient mix on/off
+    static float tempHue2;   // [CUSTOM] absolute hue of colour 2
+    static float tempHue3;   // [CUSTOM] absolute hue of colour 3
     static MinFilter<10> minF;
     static TimeStep timeStep;
     static float minimum;
@@ -1251,6 +1287,19 @@ private:
             if (confirm == 255)
             {
                 tempHue = static_cast<float>(command & 0x0000FFFF) / 8.0f;
+                confirm = 0;
+            }
+        }
+        else if (data_type == 5 || data_type == 6 || data_type == 7)
+        {
+            // [CUSTOM - Firaskh123 fork] gradient mix: 5 = on/off, 6 = colour 2 hue, 7 = colour 3 hue (x8 degrees)
+            confirm = (uint8_t)((command & 0x00FF0000) >> 16);
+            if (confirm == 255)
+            {
+                const uint16_t v = static_cast<uint16_t>(command & 0x0000FFFF);
+                if (data_type == 5) colorMix = (v != 0) ? 1 : 0;
+                else if (data_type == 6) tempHue2 = static_cast<float>(v) / 8.0f;
+                else tempHue3 = static_cast<float>(v) / 8.0f;
                 confirm = 0;
             }
         }
@@ -1853,6 +1902,21 @@ public:
         return tempHue;
     }
 
+    static bool GetColorMix()
+    {
+        return colorMix != 0;
+    }
+
+    static float GetHue2()
+    {
+        return tempHue2;
+    }
+
+    static float GetHue3()
+    {
+        return tempHue3;
+    }
+
     static uint8_t GetFanSpeed()
     {
         return fanSpeed;
@@ -1949,5 +2013,8 @@ bool Menu::isBright = false;
 bool Menu::isProx = false;
 bool Menu::mouth = false;
 float Menu::tempHue = 0.0;
+uint8_t Menu::colorMix = 0;
+float Menu::tempHue2 = 320.0f;
+float Menu::tempHue3 = 180.0f;
 volatile uint8_t Menu::sCachedProximity = 0;
 volatile bool Menu::sProximityFresh = false;

@@ -395,6 +395,9 @@ const ProtoTracerBLE = (() => {
     if (fields.voice_enabled !== undefined) cmd.voice_enabled = fields.voice_enabled;
     if (fields.display_mode !== undefined) cmd.display_mode = fields.display_mode;
     if (fields.hue_shift !== undefined) cmd.hue_shift = fields.hue_shift;
+    if (fields.color_mix !== undefined) cmd.color_mix = fields.color_mix;
+    if (fields.hue2 !== undefined) cmd.hue2 = fields.hue2;
+    if (fields.hue3 !== undefined) cmd.hue3 = fields.hue3;
     await sendCommand(cmd);
   }
 

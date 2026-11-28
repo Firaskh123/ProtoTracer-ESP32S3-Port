@@ -1,7 +1,7 @@
 {
     "user":"Protogen",
     "animatiuon_num": 19,
-    "x_offset": 80.0,
+    "x_offset": 86.0,
     "y_offset": -20.0,
     "screen_effect_register":{
         "blurH": {
@@ -41,12 +41,14 @@
     ],
     "Mat_register": {
         "gradientSpectrum":{
-            "colour_num": 1,
+            "colour_num": 3,
             "gradientPeriod": 200.0,
             "isRadial": false,
             "use_user_data": true,
             "colour":[
-            {"R":30,"G":180,"B":235}
+            {"R":25,"G":125,"B":235},
+            {"R":25,"G":125,"B":235},
+            {"R":25,"G":125,"B":235}
             ]
         },
         "rainbowMat": {

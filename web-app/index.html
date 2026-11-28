@@ -109,6 +109,33 @@
         </div>
       </div>
 
+      <!-- Gradient mix (custom): flat colour from the slider above, or blend colour 1 (slider above) with colours 2 and 3 -->
+      <div class="card">
+        <div class="card-header">
+          <h3 data-i18n="ctrl.mix">Gradient Mix</h3>
+          <label class="toggle">
+            <input type="checkbox" id="mixToggle" />
+            <span class="toggle-slider"></span>
+          </label>
+        </div>
+        <div id="mixControls" hidden>
+          <div class="card-header">
+            <h3 data-i18n="ctrl.mixColor2">Colour 2</h3>
+            <span id="hue2Value" class="badge">320°</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" id="hue2Slider" min="0" max="360" value="320" class="slider hue-slider" />
+          </div>
+          <div class="card-header">
+            <h3 data-i18n="ctrl.mixColor3">Colour 3</h3>
+            <span id="hue3Value" class="badge">180°</span>
+          </div>
+          <div class="slider-container">
+            <input type="range" id="hue3Slider" min="0" max="360" value="180" class="slider hue-slider" />
+          </div>
+        </div>
+      </div>
+
       <!-- Toggles Row -->
       <div class="card">
         <h3 data-i18n="ctrl.options">Options</h3>

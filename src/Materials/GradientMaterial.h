@@ -66,6 +66,38 @@ public:
         }
     }
 
+    // [CUSTOM - Firaskh123 fork] Pure (full saturation, full value) colour of a hue in degrees.
+    static ProtoRGBColor PureHueColor(float hueDeg){
+        float h = fmodf(hueDeg, 360.0f);
+        if (h < 0.0f) h += 360.0f;
+        const float hp = h / 60.0f;
+        const int sector = static_cast<int>(hp);
+        const float f = hp - static_cast<float>(sector);
+        const uint8_t rise = static_cast<uint8_t>(255.0f * f + 0.5f);
+        const uint8_t fall = static_cast<uint8_t>(255.0f * (1.0f - f) + 0.5f);
+        switch (sector % 6) {
+            case 0: return ProtoRGBColor(255, rise, 0);
+            case 1: return ProtoRGBColor(fall, 255, 0);
+            case 2: return ProtoRGBColor(0, 255, rise);
+            case 3: return ProtoRGBColor(0, fall, 255);
+            case 4: return ProtoRGBColor(rise, 0, 255);
+            default: return ProtoRGBColor(255, 0, fall);
+        }
+    }
+
+    // Every colour slot gets the same pure hue (flat colour): 0 = (255,0,0), 120 = (0,255,0), 240 = (0,0,255).
+    void SetUniformHue(float hueDeg){
+        const ProtoRGBColor c = PureHueColor(hueDeg);
+        for(uint8_t i = 0; i < colorCount; i++){
+            rgbColors[i] = c;
+        }
+    }
+
+    // One colour slot gets its own pure hue (used by the gradient mix).
+    void SetSlotHue(uint8_t slot, float hueDeg){
+        if (slot < colorCount) rgbColors[slot] = PureHueColor(hueDeg);
+    }
+
     void UpdateRGB(){
         for(uint8_t i = 0; i < colorCount; i++){
             rgbColors[i] = ownsBaseRGBColors ? ownedBaseRGBColors[i] : baseRGBColors[i];
